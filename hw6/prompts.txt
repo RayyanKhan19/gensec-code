@@ -1,0 +1,4 @@
+Coding Agent: Aider
+
+Prompt:
+Create a local Python password-strength checker in hw6/app.py using only the standard library. Use getpass for hidden interactive input. Never save, log, transmit, or repeat entered passwords. Give an explicitly approximate rating and helpful feedback based on length, common passwords, repetition, and character variety; do not claim to calculate entropy or cracking time. Handle empty input, EOF, and Ctrl+C gracefully, and reject inputs longer than 1024 characters. Include a --demo option using clearly labeled fictional examples. Create hw6/test_app.py with unittest coverage for weak and stronger examples, empty input, Unicode, repeated characters, and the length limit. Create hw6/README.md with run commands, security decisions, and limitations. Save this exact prompt in hw6/prompts.txt and identify Aider as the coding agent. Keep all changes inside hw6. Run the tests and fix any failures.
