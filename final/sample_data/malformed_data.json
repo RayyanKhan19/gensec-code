@@ -1,0 +1,8 @@
+[
+  {"timestamp":"2026-11-03T12:00:00Z","ip":"192.0.2.90","username":"lee","success":true},
+  {"timestamp":"not-a-time","ip":"192.0.2.90","username":"lee","success":false},
+  {"timestamp":"2026-11-03T12:01:00Z","ip":"999.1.1.1","username":"lee","success":false},
+  {"timestamp":"2026-11-03T12:02:00Z","ip":"192.0.2.91","username":"","success":true},
+  {"timestamp":"2026-11-03T12:03:00Z","ip":"192.0.2.90","username":"lee","success":"yes"},
+  "unexpected string row"
+]
