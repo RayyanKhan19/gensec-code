@@ -68,10 +68,33 @@ def test_offline_fallback_identifies_suspicious_ip_and_evidence():
 
 
 def test_missing_gemini_key_selects_labeled_fallback(monkeypatch):
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     report, mode = asyncio.run(app.investigate("normal_activity"))
     assert mode == "offline"
     assert "OFFLINE RULE-BASED FALLBACK" in report
+
+
+def test_supported_api_key_environment_variables(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "google-test-secret")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-test-secret")
+    assert app._api_key() == "google-test-secret"
+    monkeypatch.delenv("GOOGLE_API_KEY")
+    assert app._api_key() == "gemini-test-secret"
+
+
+def test_model_default_and_environment_override(monkeypatch):
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    assert app._model_name() == "gemini-3.5-flash-lite"
+    monkeypatch.setenv("GEMINI_MODEL", "custom-gemini-model")
+    assert app._model_name() == "custom-gemini-model"
+
+
+def test_live_and_offline_reports_have_distinct_labels():
+    assert app._format_report("Risk: LOW", "gemini").startswith("LIVE GEMINI ANALYSIS")
+    assert app._format_report("OFFLINE RULE-BASED FALLBACK", "offline").startswith(
+        "OFFLINE RULE-BASED FALLBACK"
+    )
 
 
 def test_mcp_schemas_convert_to_gemini_declarations():

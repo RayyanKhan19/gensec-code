@@ -15,8 +15,25 @@ from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parent
 SKILL_PATH = ROOT / "SKILL.md"
-MODEL_DEFAULT = "gemini-2.5-flash"
+MODEL_DEFAULT = "gemini-3.5-flash-lite"
 TOOL_NAMES = {"list_sample_datasets", "summarize_logins", "get_login_evidence"}
+
+
+def _api_key() -> str | None:
+    """Read credentials from the supported environment variables only."""
+    return os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
+
+
+def _model_name() -> str:
+    """Return the configured Gemini model or the tested default."""
+    return os.getenv("GEMINI_MODEL", "").strip() or MODEL_DEFAULT
+
+
+def _format_report(report: str, mode: str) -> str:
+    """Clearly label live Gemini output separately from offline analysis."""
+    if mode == "gemini":
+        return f"LIVE GEMINI ANALYSIS\n{report}"
+    return report
 
 
 def _tool_payload(result: Any) -> Any:
@@ -154,7 +171,8 @@ async def investigate(dataset_id: str, offline: bool = False) -> tuple[str, str]
                 results[f"evidence:{arguments.get('ip_address', '')}" if name == "get_login_evidence" else name] = payload
                 return payload
 
-            if offline or not os.getenv("GEMINI_API_KEY"):
+            api_key = _api_key()
+            if offline or not api_key:
                 await call_mcp_tool("list_sample_datasets", {})
                 await call_mcp_tool("summarize_logins", {"dataset_id": dataset_id})
                 counts = results["summarize_logins"].get("by_ip", {})
@@ -167,7 +185,7 @@ async def investigate(dataset_id: str, offline: bool = False) -> tuple[str, str]
                 from google import genai
                 from google.genai import types
 
-                client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+                client = genai.Client(api_key=api_key)
                 history: list[Any] = [types.Content(role="user", parts=[types.Part.from_text(
                     text=f"Investigate dataset '{dataset_id}'. Use the MCP tools to discover and inspect "
                     "the dataset and retrieve timestamped evidence for suspicious IPs. Follow the supplied "
@@ -181,7 +199,7 @@ async def investigate(dataset_id: str, offline: bool = False) -> tuple[str, str]
                 )
                 for _ in range(8):
                     response = client.models.generate_content(
-                        model=os.getenv("GEMINI_MODEL", MODEL_DEFAULT), contents=history, config=config
+                        model=_model_name(), contents=history, config=config
                     )
                     candidate = response.candidates[0].content if response.candidates else None
                     if candidate is None:
@@ -212,7 +230,11 @@ async def investigate(dataset_id: str, offline: bool = False) -> tuple[str, str]
                 for ip in targets:
                     await call_mcp_tool("get_login_evidence", {"dataset_id": dataset_id, "ip_address": ip})
                 report = _offline_report(dataset_id, results)
-                return f"{report}\nFallback reason: {type(exc).__name__}: {exc}", "offline"
+                return (
+                    f"{report}\nFallback reason: Gemini request failed ({type(exc).__name__}); "
+                    "error details withheld to protect credentials.",
+                    "offline",
+                )
 
 
 def main() -> None:
@@ -222,8 +244,8 @@ def main() -> None:
                         default="suspicious_logins")
     parser.add_argument("--offline", action="store_true", help="Use the labeled local rule-based fallback")
     args = parser.parse_args()
-    report, _mode = asyncio.run(investigate(args.dataset, offline=args.offline))
-    print(report)
+    report, mode = asyncio.run(investigate(args.dataset, offline=args.offline))
+    print(_format_report(report, mode))
 
 
 if __name__ == "__main__":

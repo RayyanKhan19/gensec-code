@@ -6,14 +6,14 @@ LoginGuard is a Python 3.12 security agent. The official MCP Python SDK serves t
 
 ```powershell
 uv sync
-$env:GEMINI_API_KEY = "your-Gemini-API-key"
+$env:GOOGLE_API_KEY = "your-Gemini-API-key"
 ```
 
-Never put an API key in source files. `GEMINI_MODEL` optionally selects a model; the default is `gemini-2.5-flash`.
+Set either `GOOGLE_API_KEY` or `GEMINI_API_KEY`; if both are set, `GOOGLE_API_KEY` takes precedence. Never put a key in source files. `GEMINI_MODEL` optionally overrides the default model, `gemini-3.5-flash-lite`.
 
 ## Demonstrations
 
-Run each command from the `final` directory. Gemini is used when available; use `--offline` for a deterministic rule-based run. If the API key is missing or Gemini fails, the application clearly labels and uses the offline fallback.
+Run each command from the `final` directory. Successful model output is labeled `LIVE GEMINI ANALYSIS`. Use `--offline` for a deterministic rule-based run, labeled `OFFLINE RULE-BASED FALLBACK`. If neither API key is configured or a Gemini request fails, the application uses the labeled offline fallback; error details are withheld to protect credentials.
 
 ```powershell
 uv run python app.py --dataset suspicious_logins
