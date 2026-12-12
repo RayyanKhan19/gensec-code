@@ -1,18 +1,31 @@
-# LoginGuard (stage 1)
+# LoginGuard
 
-LoginGuard is a Python 3.12 MCP server built with the official MCP Python SDK. It exposes tools to list the bundled synthetic datasets, summarize successful and failed logins by IP and username, and retrieve timestamped evidence for an IP.
+LoginGuard is a Python 3.12 security agent. The official MCP Python SDK serves three read-only tools from `server.py`; `app.py` starts an MCP stdio client, gives Gemini access to those tools, loads `SKILL.md`, and reports risk with supporting evidence and recommended actions. The MCP server reads only the three allowlisted JSON files in `sample_data`.
 
-## Run
+## Setup
 
 ```powershell
 uv sync
-uv run python app.py
+$env:GEMINI_API_KEY = "your-Gemini-API-key"
 ```
 
-The server uses MCP stdio transport. It reads only the three JSON files in `sample_data`; callers select an allowlisted dataset ID, never a path. Malformed rows are skipped and counted in analysis results.
+Never put an API key in source files. `GEMINI_MODEL` optionally selects a model; the default is `gemini-2.5-flash`.
+
+## Demonstrations
+
+Run each command from the `final` directory. Gemini is used when available; use `--offline` for a deterministic rule-based run. If the API key is missing or Gemini fails, the application clearly labels and uses the offline fallback.
+
+```powershell
+uv run python app.py --dataset suspicious_logins
+uv run python app.py --dataset normal_activity
+uv run python app.py --dataset malformed_data
+uv run python app.py --dataset suspicious_logins --offline
+```
 
 ## Test
 
 ```powershell
 uv run pytest
 ```
+
+The MCP server can also be run directly with `uv run python server.py`; it speaks stdio and is intended to be launched by an MCP host/client.
